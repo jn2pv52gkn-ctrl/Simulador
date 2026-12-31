@@ -1,152 +1,101 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Parqué, simulador de bolsa</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parqué Pro</title>
 <style>
-:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14232e;--mut:#5a6b77;--line:#d3dde3;--ac:#1d4ed8;--up:#087a55;--dn:#b4233c}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1a23;--card:#162631;--ink:#e6eef3;--mut:#9db0bd;--line:#2b404e;--ac:#7aa2ff;--up:#43c795;--dn:#ff7a8c}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:760px;margin:auto;padding:16px}
-#total{font:700 2.6rem/1.1 Georgia,serif}.mut{color:var(--mut);font-size:.9rem}
-nav{display:flex;gap:4px;margin:16px 0;border-bottom:1px solid var(--line)}
-nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;flex:1}
-nav button.on{border-bottom-color:var(--ac);font-weight:700}
-button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
-button{cursor:pointer}.pri{background:var(--ac);border-color:var(--ac);color:var(--card)}
-input,textarea{width:100%}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
-.row span:last-child{text-align:right}.up{color:var(--up)}.dn{color:var(--dn)}
-.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
-.flex{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-svg{width:100%;height:90px}[hidden]{display:none!important}details{margin:8px 0}summary{cursor:pointer;font-weight:700}
+:root{color-scheme:dark;--bg:#0c151d;--card:#14222d;--ink:#e6eef3;--mut:#93a7b5;--line:#263946;--ac:#4c8dff;--up:#35c48d;--dn:#ff6b7f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:14px}#total{font-size:2.3rem;font-weight:700}.mut{color:var(--mut);font-size:.85rem}
+nav{display:flex;overflow-x:auto;margin:10px 0;border-bottom:1px solid var(--line)}nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}nav .on{border-color:var(--ac);font-weight:700}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 12px}input,textarea{width:100%}
+.flex{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 4px}.row>:last-child{text-align:right}
+.up{color:var(--up)}.dn{color:var(--dn)}#chart{height:440px}[hidden]{display:none!important}a{color:var(--ac)}
 </style></head><body><main>
-<div class="mut">Tu cartera ficticia</div><div id="total">1.000,00 €</div><div id="pl" class="mut"></div>
-<div id="status" class="mut">Conectando…</div>
-<nav><button data-t="mercado" class="on">Mercado</button><button data-t="cartera">Cartera</button><button data-t="diario">Diario</button><button data-t="aprender">Aprender</button></nav>
-
-<section id="mercado">
-<div id="ticket" class="box" hidden></div>
-<div id="list"></div>
-<div class="flex"><input id="newSym" placeholder="Añadir ticker de EE. UU. (ej. NFLX)" style="flex:1;width:auto"><button id="add">Añadir</button></div>
-<div class="box"><b>Clave de Finnhub (acciones y ETF)</b><div class="mut">Créala gratis en <a href="https://finnhub.io/register" target="_blank" style="color:var(--ac)">finnhub.io/register</a>. Se guarda solo en este dispositivo. Las criptomonedas funcionan sin clave.</div>
-<div class="flex"><input id="key" type="password" placeholder="Pega tu clave" style="flex:1;width:auto"><button id="saveKey">Guardar clave</button></div></div>
-</section>
-
-<section id="cartera" hidden><div id="pos"></div>
-<div class="box"><b>Pasar la cartera a otro dispositivo</b><div class="mut">Copia el código aquí y pégalo en el otro.</div>
-<textarea id="code" rows="3"></textarea><div class="flex"><button id="exp">Crear código</button><button id="imp">Cargar código</button><button id="reset">Empezar de cero</button></div></div></section>
-
-<section id="diario" hidden></section>
-<section id="aprender" hidden></section>
+<div class="mut">Cartera ficticia</div><div id="total"></div><div id="pl" class="mut"></div><div id="status" class="mut"></div>
+<nav id="nav"></nav>
+<div id="ticket" class="box" hidden>
+<div class="flex"><b id="tName" style="flex:1"></b><button data-x="line">Línea / velas</button><button data-x="close">Cerrar</button></div>
+<div id="now"></div><div id="chart"></div><div class="mut">Gráfico de TradingView (las acciones salen en dólares). La media simple y la exponencial vienen añadidas.</div>
+<div class="flex"><select id="type"><option value="mkt">Orden de mercado</option><option value="lim">Orden limitada</option><option value="stop">Stop-loss (venta)</option></select></div>
+<div class="flex"><input id="amt" type="number" inputmode="decimal" placeholder="Importe en € (vacío al vender = todo)"><input id="lvl" type="number" inputmode="decimal" step="any" placeholder="Precio límite o stop en €" hidden><textarea id="why" placeholder="¿Por qué haces esta operación?"></textarea></div>
+<div class="flex"><button data-x="buy" class="up">Comprar</button><button data-x="sell" class="dn">Vender</button></div><div id="msg" role="status"></div></div>
+<section id="market"><input id="q" placeholder="Buscar por nombre o ticker"><div id="list"></div><button id="more">Ver más</button></section>
+<section id="cartera" hidden><div id="pos"></div><div class="box"><b>Clave de Finnhub</b><div class="flex"><input id="key" type="password" placeholder="Pega tu clave"><button data-x="key">Guardar clave</button></div></div>
+<div class="box"><b>Copia de seguridad</b><textarea id="code" rows="3"></textarea><div class="flex"><button data-x="exp">Crear código</button><button data-x="imp">Cargar código</button><button data-x="reset">Empezar de cero</button></div></div></section>
+<section id="ordenes" hidden></section><section id="diario" hidden></section><section id="aprender" hidden></section>
 </main>
+<script src="https://s3.tradingview.com/tv.js"></script>
 <script>
-const $=s=>document.querySelector(s),FEE=0.0015;
-const CR={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',ADA:'Cardano'};
-const ST={AAPL:'Apple',MSFT:'Microsoft',NVDA:'Nvidia',AMZN:'Amazon',GOOGL:'Alphabet',TSLA:'Tesla',KO:'Coca-Cola',SPY:'ETF S&P 500',QQQ:'ETF Nasdaq 100',VTI:'ETF bolsa total EE. UU.',GLD:'ETF oro'};
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const fresh=()=>({cash:1000,pos:{},log:[],extra:[]});
-let S=load('parque',fresh()),key=load('parqueKey',''),P={},fx=0,sel=null,ws,fws;
-const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:n<10?4:2});
-const pct=n=>(n>=0?'+':'')+n.toFixed(2).replace('.',',')+' %';
+const $=s=>document.querySelector(s),H='https://finnhub.io/api/v1/';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const fresh=()=>({cash:1000,pos:{},log:[],extra:[],ord:[]});
+let S={...fresh(),...load('parque',{})},key=load('parqueKey',''),P={},N={},fx=0,tab='Crypto',sel=null,style='1',lim=20,ws,fws,subs=new Set(),vis=[];
+const CR=new Set(['BTC','ETH','SOL','XRP','ADA']),ETF=new Set(['SPY','QQQ','VTI','GLD']);
+const L={Acciones:'AAPL MSFT NVDA AMZN GOOGL META NFLX TSLA KO JPM V DIS NKE MCD AMD'.split(' '),ETF:'SPY QQQ VTI VOO IWM EEM VGK TLT'.split(' ')};
+const MET={GLD:'Oro',SLV:'Plata',PPLT:'Platino',PALL:'Paladio',CPER:'Cobre',USO:'Petróleo',UNG:'Gas natural',DBA:'Agricultura',URA:'Uranio (empresas)'};
+const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:n&&Math.abs(n)<10?6:2});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const stocks=()=>[...Object.keys(ST),...S.extra];
-const all=()=>[...Object.keys(CR),...stocks()];
-const name=s=>CR[s]||ST[s]||s;
-const price=s=>!P[s]?null:CR[s]?P[s].p:fx?P[s].p/fx:null;
-const open=s=>{if(CR[s])return true;const d=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'})),m=d.getHours()*60+d.getMinutes();return d.getDay()%6>0&&m>=570&&m<960};
-
-function tick(s,p,prev){const o=P[s]||{h:[]};o.p=p;o.at=Date.now();if(prev)o.prev=prev;if(o.h.at(-1)!==p)o.h.push(p);if(o.h.length>200)o.h.shift();P[s]=o}
-
-function crypto(){
- ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+[...Object.keys(CR).map(s=>s.toLowerCase()+'eur'),'eurusdt'].map(s=>s+'@miniTicker').join('/'));
- ws.onmessage=e=>{const d=JSON.parse(e.data).data;if(d.s==='EURUSDT')fx=+d.c;else tick(d.s.slice(0,-3),+d.c,+d.o)};
- ws.onclose=()=>setTimeout(crypto,3000);
-}
-async function quote(s){
- try{const r=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(key)}`);
- if(!r.ok)return false;const q=await r.json();if(!q.c)return false;tick(s,q.c,q.pc);return true}catch{return false}
-}
-const quotes=()=>key&&stocks().forEach(quote);
-function stockStream(){
- if(!key)return;if(fws){fws.onclose=null;fws.close()}
- fws=new WebSocket('wss://ws.finnhub.io?token='+encodeURIComponent(key));
- fws.onopen=()=>stocks().slice(0,50).forEach(s=>fws.send(JSON.stringify({type:'subscribe',symbol:s})));
- fws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='trade')m.data.forEach(t=>tick(t.s,t.p))};
- fws.onclose=()=>setTimeout(stockStream,5000);
-}
-
-function list(){$('#list').innerHTML=all().map(s=>`<button class="row" data-s="${esc(s)}"><span><b>${esc(s)}</b><br><span class="mut">${esc(name(s))}</span></span><span id="p-${esc(s)}">—</span></button>`).join('')}
-
-async function ticket(s){
- sel=s;const t=$('#ticket');t.hidden=false;
- const tv=CR[s]?'BINANCE:'+s+'EUR':s;
- t.innerHTML=`<b>${esc(name(s))}</b> <span id="now"></span><div id="chart"></div>
- <div class="mut" id="chartNote"></div><a style="color:var(--ac)" target="_blank" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}">Analizar el gráfico en TradingView</a>
- <div class="flex"><input id="amt" type="number" inputmode="decimal" min="1" placeholder="Importe en €"><textarea id="why" rows="2" placeholder="¿Por qué haces esta operación? (obligatorio)"></textarea>
- <button class="pri" data-o="buy">Comprar</button><button data-o="sell">Vender</button><button data-o="all">Vender todo</button><button data-o="close">Cerrar</button></div><div id="msg" role="status"></div>`;
- scrollTo({top:0,behavior:'smooth'});
- if(CR[s])try{const k=await(await fetch(`https://api.binance.com/api/v3/klines?symbol=${s}EUR&interval=1d&limit=60`)).json();
-  if(sel===s){draw(k.map(c=>+c[4]));$('#chartNote').textContent='Cierres diarios, últimos 60 días'}}catch{}
-}
-function draw(h){if(h.length<2||!$('#chart'))return;const a=Math.min(...h),b=Math.max(...h);
- $('#chart').innerHTML=`<svg viewBox="0 0 100 40" preserveAspectRatio="none"><polyline fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>`${i/(h.length-1)*100},${38-(v-a)/(b-a||1)*36}`).join(' ')}"/></svg>`}
-
-function trade(o){
- const s=sel,p=price(s),msg=$('#msg'),why=$('#why').value.trim(),h=S.pos[s]||{q:0,cost:0};
- const say=t=>msg.textContent=t;
- if(!p)return say('Aún no hay precio. Espera o revisa tu clave.');
- if(CR[s]&&Date.now()-P[s].at>60000)return say('Precio desactualizado. Revisa tu conexión.');
- if(!why)return say('Escribe el motivo de la operación.');
- let v=o==='all'?h.q*p:+$('#amt').value;
- if(!(v>0))return say(o==='all'?'No tienes este activo.':'Indica un importe mayor que 0.');
- const fee=CR[s]?0:v*FEE;let gain=null;
- if(o==='buy'){if(v+fee>S.cash+1e-9)return say('No tienes suficiente efectivo (la comisión también cuenta).');
-  S.cash-=v+fee;S.pos[s]={q:h.q+v/p,cost:h.cost+v+fee}}
- else{if(v>h.q*p+0.01)return say('Tienes '+eur(h.q*p)+' en este activo.');
-  const q=Math.min(v/p,h.q),part=h.cost*q/h.q;v=q*p;gain=v-fee-part;S.cash+=v-fee;
-  if(h.q-q<1e-9)delete S.pos[s];else S.pos[s]={q:h.q-q,cost:h.cost-part}}
- S.log.unshift({d:new Date().toLocaleString('es-ES'),s,o:o==='buy'?'Compra':'Venta',v,p,fee,gain,why});
- save('parque',S);say((o==='buy'?'Compra':'Venta')+' hecha.'+(open(s)?'':' Mercado cerrado: se ha usado el último precio.'));render();
-}
-
-function diary(){$('#diario').innerHTML=S.log.length?S.log.map(l=>`<div class="box"><b>${esc(l.o)} de ${esc(l.s)}: ${eur(+l.v)}</b><div class="mut">${esc(l.d)}, precio ${eur(+l.p)}, comisión ${eur(+l.fee)}</div>${l.gain==null?'':`<div class="${l.gain>=0?'up':'dn'}">Resultado: ${eur(+l.gain)}</div>`}<div>${esc(l.why)}</div></div>`).join(''):'<p>Aún no hay operaciones. Elige un activo en Mercado y explica por qué lo compras.</p>'}
-
-function render(){
- for(const s of all()){const e=document.getElementById('p-'+s),p=price(s);if(!e||!p)continue;const c=P[s].prev?(P[s].p/P[s].prev-1)*100:0;
-  e.innerHTML=`${eur(p)}<br><span class="${c>=0?'up':'dn'}">${pct(c)}${open(s)?'':' (cerrado)'}</span>`}
- let tot=S.cash,missing=false;
- const rows=Object.entries(S.pos).map(([s,h])=>{const p=price(s),v=p?h.q*p:h.cost;if(!p)missing=true;tot+=v;const g=v-h.cost;
-  return `<div class="row"><span><b>${esc(s)}</b><br><span class="mut">${(+h.q).toFixed(6)} uds.</span></span><span>${eur(v)}<br><span class="${g>=0?'up':'dn'}">${p?eur(g)+' ('+pct(g/h.cost*100)+')':'sin precio'}</span></span></div>`});
- $('#pos').innerHTML=`<p>Efectivo: <b>${eur(S.cash)}</b></p>`+(rows.join('')||'<p>No tienes posiciones todavía.</p>');
- $('#total').textContent=eur(tot);const d=tot-1000;
- $('#pl').innerHTML=`<span class="${d>=0?'up':'dn'}">${eur(d)} (${pct(d/10)})</span> desde el inicio${missing?' (faltan precios)':''}`;
- $('#status').textContent=(ws?.readyState===1?'Crypto en directo':'Crypto sin conexión')+'. '+(!key?'Falta la clave para acciones.':fws?.readyState===1?'Acciones conectadas.':'Acciones sin conexión.');
- if(sel&&price(sel)&&$('#now')){$('#now').textContent=eur(price(sel));if(!CR[sel]){draw(P[sel].h);$('#chartNote').textContent='Movimientos desde que abriste la página'}}
-}
-
-const L=[
-['1. Órdenes','Una orden de mercado compra ya, al precio disponible. Una orden limitada solo se ejecuta a tu precio o mejor. Un stop-loss vende si el precio cae hasta un nivel. Este simulador usa órdenes de mercado.','Quieres comprar solo si baja a 90 €. ¿Qué orden usas?',['Limitada','De mercado'],0],
-['2. Riesgo','Decide antes de comprar cuánto puedes perder. Una regla habitual es arriesgar como mucho un 1 o 2 % de la cartera por operación. Si algo cae un 50 %, necesita subir un 100 % para recuperarse.','Pierdes un 20 %. ¿Cuánto debes ganar para recuperarlo?',['20 %','25 %'],1],
-['3. Diversificación','Repartir entre empresas, sectores y tipos de activo reduce el golpe de un fallo concreto. No elimina el riesgo de todo el mercado. Un ETF indexado reparte en muchas empresas a la vez.','¿Qué está más diversificado?',['Cinco tecnológicas','Un ETF del S&P 500'],1],
-['4. Análisis técnico','Estudia precio y volumen. Un soporte es una zona donde la caída suele frenarse; una resistencia, donde se frena la subida. La media móvil suaviza el ruido. Son indicios, no garantías.','Una zona que frena las subidas es…',['Soporte','Resistencia'],1],
-['5. Análisis fundamental','Estudia el negocio: ingresos, beneficio, deuda y caja. El PER divide el precio entre el beneficio por acción. Compáralo con empresas del mismo sector.','Precio 100 €, beneficio por acción 5 €. ¿PER?',['20','500'],0],
-['6. Psicología','Los errores típicos son comprar por miedo a quedarte fuera, no asumir pérdidas y operar demasiado. Revisa tu diario: ¿se cumplió el motivo que escribiste?','Un activo sube mucho y todos hablan de él. ¿Qué haces primero?',['Comprar ya','Revisar mi plan'],1]];
-$('#aprender').innerHTML=L.map((l,i)=>`<details class="box"><summary>${l[0]}</summary><p>${l[1]}</p><p><b>${l[2]}</b></p><div class="flex">${l[3].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}</div><div id="r${i}" role="status"></div></details>`).join('');
-
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.t){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==d.t);diary()}
- else if(d.s)ticket(d.s);
- else if(d.o){if(d.o==='close'){sel=null;$('#ticket').hidden=true}else trade(d.o)}
- else if(d.q)$('#r'+d.q).textContent=+d.a===L[d.q][4]?'Correcto.':'No es esa. Relee el texto e inténtalo otra vez.'});
-$('#saveKey').onclick=()=>{key=$('#key').value.trim();save('parqueKey',key);$('#key').value='';quotes();stockStream()};
-$('#add').onclick=async()=>{const s=$('#newSym').value.trim().toUpperCase();
- if(!s||all().includes(s))return;if(!/^[A-Z.]{1,6}$/.test(s)||!key||!await quote(s))return alert('No se ha podido añadir. Revisa el ticker y tu clave.');
- S.extra.push(s);save('parque',S);$('#newSym').value='';list();stockStream()};
-$('#exp').onclick=()=>{$('#code').value=JSON.stringify(S);$('#code').select()};
-$('#imp').onclick=()=>{try{const n=JSON.parse($('#code').value);if(!Number.isFinite(n.cash)||!n.pos||!Array.isArray(n.log)||!Array.isArray(n.extra))throw 0;
- n.extra=n.extra.filter(s=>/^[A-Z.]{1,6}$/.test(s));S=n;save('parque',S);list();quotes();stockStream();diary();render()}catch{alert('El código no es válido.')}};
-$('#reset').onclick=()=>{if(confirm('¿Borrar la cartera y volver a 1.000 €?')){S=fresh();save('parque',S);list();diary();render()}};
-
-list();crypto();quotes();stockStream();setInterval(render,1000);setInterval(quotes,60000);
+const price=s=>!P[s]?0:CR.has(s)?P[s].p:fx?P[s].p/fx:0;
+const nyOpen=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'})),m=d.getHours()*60+d.getMinutes();return d.getDay()%6>0&&m>=570&&m<960};
+const live=s=>price(s)>0&&Date.now()-P[s].at<(CR.has(s)?60000:300000)&&(CR.has(s)||nyOpen());
+function tick(s,p,at,prev){const o=P[s]||(P[s]={});o.p=p;o.at=at;if(prev)o.prev=prev}
+function coin(sym,p,prev){if(sym==='EURUSDT')fx=p;else if(sym.endsWith('EUR')){const s=sym.slice(0,-3);CR.add(s);tick(s,p,Date.now(),prev)}}
+async function binance(){try{(await(await fetch('https://api.binance.com/api/v3/ticker/24hr')).json()).forEach(t=>{if(t.count>0)coin(t.symbol,+t.lastPrice,+t.openPrice)});list()}catch{}}
+function stream(){ws=new WebSocket('wss://stream.binance.com:9443/ws/!miniTicker@arr');ws.onmessage=e=>JSON.parse(e.data).forEach(t=>coin(t.s,+t.c,+t.o));ws.onclose=()=>setTimeout(stream,3000)}
+async function symbols(){if(!key)return;try{const r=await fetch(H+'stock/symbol?exchange=US&token='+encodeURIComponent(key));if(!r.ok)return;
+ for(const x of await r.json()){N[x.symbol]=x.description;if(x.type==='ETP')ETF.add(x.symbol)}list()}catch{}}
+function stocksWs(){if(!key)return;if(fws){fws.onclose=null;fws.close()}subs=new Set();fws=new WebSocket('wss://ws.finnhub.io?token='+encodeURIComponent(key));
+ fws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='trade')m.data.forEach(t=>tick(t.s,t.p,t.t))};fws.onclose=()=>setTimeout(stocksWs,5000)}
+const watch=()=>[...new Set([sel,...S.ord.map(o=>o.s),...Object.keys(S.pos),...vis])].filter(s=>s&&!CR.has(s)).slice(0,45);
+async function poll(){if(!key)return;const w=watch();
+ if(fws?.readyState===1){subs.forEach(s=>{if(!w.includes(s)){fws.send(JSON.stringify({type:'unsubscribe',symbol:s}));subs.delete(s)}});w.forEach(s=>{if(!subs.has(s)){fws.send(JSON.stringify({type:'subscribe',symbol:s}));subs.add(s)}})}
+ const s=w.filter(s=>Date.now()-(P[s]?.got||0)>30000).sort((a,b)=>(P[a]?.got||0)-(P[b]?.got||0))[0];if(!s)return;
+ (P[s]||(P[s]={p:0,at:0})).got=Date.now();
+ try{const q=await(await fetch(H+'quote?symbol='+encodeURIComponent(s)+'&token='+encodeURIComponent(key))).json();if(q.c)tick(s,q.c,Math.max(q.t*1000,P[s].at),q.pc)}catch{}}
+function universe(){if(tab==='Crypto')return[...CR];if(tab==='Materias primas')return Object.keys(MET);
+ const all=Object.keys(N).filter(s=>!CR.has(s)&&ETF.has(s)===(tab==='ETF'));return[...new Set([...L[tab],...all])]}
+const label=s=>MET[s]&&tab==='Materias primas'?MET[s]+' (ETF)':CR.has(s)?'Criptomoneda':N[s]||'';
+function list(){if(!['Crypto','Acciones','ETF','Materias primas'].includes(tab))return;const q=$('#q').value.trim().toUpperCase();
+ const m=universe().filter(s=>!q||s.includes(q)||label(s).toUpperCase().includes(q));vis=m.slice(0,lim);$('#more').hidden=m.length<=lim;
+ $('#list').innerHTML=vis.map(s=>`<button class="row" data-s="${esc(s)}"><span><b>${esc(s)}</b><br><span class="mut">${esc(label(s))}</span></span><span data-p="${esc(s)}">—</span></button>`).join('')||'<p>Sin resultados.</p>'}
+function chart(){$('#chart').innerHTML='';if(!window.TradingView)return;new TradingView.widget({container_id:'chart',symbol:CR.has(sel)?'BINANCE:'+sel+'EUR':sel,interval:'D',style,theme:'dark',locale:'es',width:'100%',height:440,studies:['MASimple@tv-basicstudies','MAExp@tv-basicstudies']})}
+function open_(s){sel=s;$('#ticket').hidden=false;$('#tName').textContent=s+' '+label(s);$('#msg').textContent='';$('#amt').value=$('#lvl').value=$('#why').value='';chart();render();scrollTo(0,0)}
+function exec(o,p){const h=S.pos[o.s]||{q:0,cost:0},rate=CR.has(o.s)?0:.0015;let v=o.side==='buy'?o.v:Math.min(o.v||h.q*p,h.q*p),fee=v*rate,gain=null;
+ if(o.side==='buy'){if(v+fee>S.cash+1e-9)return'Efectivo insuficiente.';S.cash-=v+fee;S.pos[o.s]={q:h.q+v/p,cost:h.cost+v+fee}}
+ else{if(!(v>0))return'No tienes este activo.';const n=v/p,part=h.cost*n/h.q;gain=v-fee-part;S.cash+=v-fee;if(h.q-n<1e-9)delete S.pos[o.s];else S.pos[o.s]={q:h.q-n,cost:h.cost-part}}
+ S.log.unshift({d:new Date().toLocaleString('es-ES'),s:o.s,o:(o.side==='buy'?'Compra':'Venta')+({lim:' limitada',stop:' por stop-loss'}[o.t]||''),v,p,fee,gain,why:o.why});return''}
+function place(side){const t=$('#type').value,v=+$('#amt').value,lvl=+$('#lvl').value,why=$('#why').value.trim(),say=m=>$('#msg').textContent=m;
+ if(t==='stop'&&side==='buy')return say('El stop-loss es una orden de venta: pulsa Vender.');
+ if(side==='buy'&&!(v>0))return say('Indica el importe.');if(side==='sell'&&!S.pos[sel])return say('No tienes este activo.');
+ if(t!=='mkt'&&!(lvl>0))return say('Indica el precio límite o stop.');if(!why)return say('Escribe el motivo.');
+ const o={id:Date.now(),s:sel,side,t,v:v>0?v:0,lvl,why,c:CR.has(sel)};
+ if(t==='mkt'&&live(sel)){say(exec(o,price(sel))||'Orden ejecutada.')}else{S.ord.push(o);say('Orden pendiente. Se ejecutará cuando haya precio y se cumpla, con la web abierta.')}
+ save('parque',S)}
+function engine(){for(const o of[...S.ord]){if(o.c)CR.add(o.s);if(!live(o.s))continue;const p=price(o.s);
+ if(o.t==='mkt'||o.t==='stop'&&p<=o.lvl||o.t==='lim'&&(o.side==='buy'?p<=o.lvl:p>=o.lvl)){const err=exec(o,p);S.ord=S.ord.filter(x=>x!==o);if(err)S.log.unshift({d:new Date().toLocaleString('es-ES'),s:o.s,o:'Orden rechazada',v:0,p,fee:0,gain:null,why:err});save('parque',S)}}}
+function render(){engine();
+ document.querySelectorAll('[data-p]').forEach(e=>{const s=e.dataset.p,p=price(s);if(!p)return;const c=P[s].prev?(P[s].p/P[s].prev-1)*100:0;e.innerHTML=`${eur(p)}<br><span class="${c<0?'dn':'up'}">${c.toFixed(2)} %</span>`});
+ let tot=S.cash;const rows=Object.entries(S.pos).map(([s,h])=>{const p=price(s),v=p?h.q*p:h.cost,g=v-h.cost;tot+=v;return`<button class="row" data-s="${esc(s)}"><span><b>${esc(s)}</b><br><span class="mut">${(+h.q).toFixed(6)} uds.</span></span><span>${eur(v)}<br><span class="${g<0?'dn':'up'}">${p?eur(g):'sin precio'}</span></span></button>`});
+ $('#total').textContent=eur(tot);$('#pl').textContent=eur(tot-1000)+' desde el inicio';
+ $('#pos').innerHTML=`<p>Efectivo: <b>${eur(S.cash)}</b></p>`+(rows.join('')||'<p>Sin posiciones.</p>');
+ $('#status').textContent=(ws?.readyState===1?'Crypto en directo. ':'Crypto sin conexión. ')+(!key?'Guarda tu clave en Cartera para ver acciones.':nyOpen()?'Wall Street en horario de apertura.':'Wall Street cerrado.');
+ if(sel)$('#now').textContent=price(sel)?'Precio: '+eur(price(sel)):'Cargando precio…';
+ $('#ordenes').innerHTML=S.ord.map(o=>`<div class="box">${o.side==='buy'?'Compra':'Venta'} ${esc(o.s)}: ${({mkt:'mercado',lim:'limitada',stop:'stop-loss'})[o.t]} ${o.t==='mkt'?'':'a '+eur(+o.lvl)}, ${o.v?eur(+o.v):'todo'} <button data-del="${+o.id}">Cancelar</button></div>`).join('')||'<p>No hay órdenes pendientes.</p>'}
+function diary(){const g=S.log.filter(l=>l.gain!=null).map(l=>+l.gain);
+ $('#diario').innerHTML=(g.length?`<div class="box">Ventas: ${g.length}. Aciertos: ${Math.round(g.filter(x=>x>0).length/g.length*100)} %. Resultado medio: ${eur(g.reduce((a,b)=>a+b)/g.length)}. Peor: ${eur(Math.min(...g))}.</div>`:'')+S.log.map(l=>`<div class="box"><b>${esc(l.o)} ${esc(l.s)}: ${eur(+l.v)}</b><div class="mut">${esc(l.d)}, a ${eur(+l.p)}</div>${l.gain==null?'':'<div>Resultado: '+eur(+l.gain)+'</div>'}<div>${esc(l.why)}</div></div>`).join('')}
+$('#aprender').innerHTML=[['Órdenes','La de mercado entra al precio disponible. La limitada solo a tu precio o mejor. El stop-loss vende al caer hasta tu nivel, pero en un salto de precio puede ejecutarse más abajo.'],['Gestión del riesgo','Arriesga un 1 o 2 % por operación. Con 1.000 €, son 10 a 20 €. Si tu stop está un 10 % por debajo, invierte como mucho 100 a 200 €.'],['Velas','Cada vela muestra apertura, máximo, mínimo y cierre. El cuerpo va de apertura a cierre y las mechas marcan los extremos.'],['Medias móviles','La simple promedia los últimos cierres. La exponencial pesa más los recientes. Un cruce sugiere un cambio de tendencia, pero llega con retraso y falla a menudo.'],['Soportes y resistencias','Zonas donde el precio suele frenar su caída o su subida. No son garantías.'],['Análisis fundamental','Mira ingresos, beneficio, deuda y caja. El PER es el precio entre el beneficio por acción.'],['Diversificación y psicología','Reparte entre activos, no persigas subidas y revisa en tu diario si se cumplió tu motivo.']].map(x=>`<details class="box"><summary><b>${x[0]}</b></summary><p>${x[1]}</p></details>`).join('');
+const TABS=['Crypto','Acciones','ETF','Materias primas','Cartera','Órdenes','Diario','Aprender'];
+function show(t){tab=t;lim=20;vis=[];$('#q').value='';$('#nav').innerHTML=TABS.map(x=>`<button data-t="${x}" class="${x===t?'on':''}">${x}</button>`).join('');
+ const id={Cartera:'cartera','Órdenes':'ordenes',Diario:'diario',Aprender:'aprender'}[t]||'market';document.querySelectorAll('section').forEach(e=>e.hidden=e.id!==id);list();diary();render()}
+let sure=0;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,x=d.x;
+ if(d.t)show(d.t);else if(d.s)open_(d.s);else if(d.del){S.ord=S.ord.filter(o=>o.id!=d.del);save('parque',S)}
+ else if(b.id==='more'){lim+=20;list()}
+ else if(x==='close'){sel=null;$('#ticket').hidden=true}else if(x==='line'){style=style==='1'?'2':'1';chart()}else if(x==='buy'||x==='sell')place(x)
+ else if(x==='key'){key=$('#key').value.trim();save('parqueKey',key);$('#key').value='';symbols();stocksWs()}
+ else if(x==='exp'){$('#code').value=JSON.stringify(S);$('#code').select()}
+ else if(x==='imp'){try{const n=JSON.parse($('#code').value);if(!Number.isFinite(n.cash)||!n.pos||!Array.isArray(n.log))throw 0;S={...fresh(),...n};save('parque',S)}catch{alert('Código no válido.')}}
+ else if(x==='reset'){if(!sure){sure=1;b.textContent='Confirmar borrado';setTimeout(()=>{sure=0;b.textContent='Empezar de cero'},4000)}else{S=fresh();save('parque',S)}}
+ diary();render()});
+$('#type').onchange=e=>$('#lvl').hidden=e.target.value==='mkt';$('#q').oninput=()=>{lim=20;list();render()};
+for(const s in S.pos)if(!(s in MET)&&['BTC','ETH','SOL','XRP','ADA'].includes(s))CR.add(s);
+show('Crypto');binance();stream();symbols();stocksWs();setInterval(render,1000);setInterval(poll,1200);
 </script></body></html>
