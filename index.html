@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parqué, simulador de bolsa</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14232e;--mut:#5a6b77;--line:#d3dde3;--ac:#1d4ed8;--up:#087a55;--dn:#b4233c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1a23;--card:#162631;--ink:#e6eef3;--mut:#9db0bd;--line:#2b404e;--ac:#7aa2ff;--up:#43c795;--dn:#ff7a8c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:auto;padding:16px}
+#total{font:700 2.6rem/1.1 Georgia,serif}.mut{color:var(--mut);font-size:.9rem}
+nav{display:flex;gap:4px;margin:16px 0;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;flex:1}
+nav button.on{border-bottom-color:var(--ac);font-weight:700}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+button{cursor:pointer}.pri{background:var(--ac);border-color:var(--ac);color:var(--card)}
+input,textarea{width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
+.row span:last-child{text-align:right}.up{color:var(--up)}.dn{color:var(--dn)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+.flex{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+svg{width:100%;height:90px}[hidden]{display:none!important}details{margin:8px 0}summary{cursor:pointer;font-weight:700}
+</style></head><body><main>
+<div class="mut">Tu cartera ficticia</div><div id="total">1.000,00 €</div><div id="pl" class="mut"></div>
+<div id="status" class="mut">Conectando…</div>
+<nav><button data-t="mercado" class="on">Mercado</button><button data-t="cartera">Cartera</button><button data-t="diario">Diario</button><button data-t="aprender">Aprender</button></nav>
+
+<section id="mercado">
+<div id="ticket" class="box" hidden></div>
+<div id="list"></div>
+<div class="flex"><input id="newSym" placeholder="Añadir ticker de EE. UU. (ej. NFLX)" style="flex:1;width:auto"><button id="add">Añadir</button></div>
+<div class="box"><b>Clave de Finnhub (acciones y ETF)</b><div class="mut">Créala gratis en <a href="https://finnhub.io/register" target="_blank" style="color:var(--ac)">finnhub.io/register</a>. Se guarda solo en este dispositivo. Las criptomonedas funcionan sin clave.</div>
+<div class="flex"><input id="key" type="password" placeholder="Pega tu clave" style="flex:1;width:auto"><button id="saveKey">Guardar clave</button></div></div>
+</section>
+
+<section id="cartera" hidden><div id="pos"></div>
+<div class="box"><b>Pasar la cartera a otro dispositivo</b><div class="mut">Copia el código aquí y pégalo en el otro.</div>
+<textarea id="code" rows="3"></textarea><div class="flex"><button id="exp">Crear código</button><button id="imp">Cargar código</button><button id="reset">Empezar de cero</button></div></div></section>
+
+<section id="diario" hidden></section>
+<section id="aprender" hidden></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),FEE=0.0015;
+const CR={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',ADA:'Cardano'};
+const ST={AAPL:'Apple',MSFT:'Microsoft',NVDA:'Nvidia',AMZN:'Amazon',GOOGL:'Alphabet',TSLA:'Tesla',KO:'Coca-Cola',SPY:'ETF S&P 500',QQQ:'ETF Nasdaq 100',VTI:'ETF bolsa total EE. UU.',GLD:'ETF oro'};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const fresh=()=>({cash:1000,pos:{},log:[],extra:[]});
+let S=load('parque',fresh()),key=load('parqueKey',''),P={},fx=0,sel=null,ws,fws;
+const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:n<10?4:2});
+const pct=n=>(n>=0?'+':'')+n.toFixed(2).replace('.',',')+' %';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const stocks=()=>[...Object.keys(ST),...S.extra];
+const all=()=>[...Object.keys(CR),...stocks()];
+const name=s=>CR[s]||ST[s]||s;
+const price=s=>!P[s]?null:CR[s]?P[s].p:fx?P[s].p/fx:null;
+const open=s=>{if(CR[s])return true;const d=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'})),m=d.getHours()*60+d.getMinutes();return d.getDay()%6>0&&m>=570&&m<960};
+
+function tick(s,p,prev){const o=P[s]||{h:[]};o.p=p;o.at=Date.now();if(prev)o.prev=prev;if(o.h.at(-1)!==p)o.h.push(p);if(o.h.length>200)o.h.shift();P[s]=o}
+
+function crypto(){
+ ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+[...Object.keys(CR).map(s=>s.toLowerCase()+'eur'),'eurusdt'].map(s=>s+'@miniTicker').join('/'));
+ ws.onmessage=e=>{const d=JSON.parse(e.data).data;if(d.s==='EURUSDT')fx=+d.c;else tick(d.s.slice(0,-3),+d.c,+d.o)};
+ ws.onclose=()=>setTimeout(crypto,3000);
+}
+async function quote(s){
+ try{const r=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(key)}`);
+ if(!r.ok)return false;const q=await r.json();if(!q.c)return false;tick(s,q.c,q.pc);return true}catch{return false}
+}
+const quotes=()=>key&&stocks().forEach(quote);
+function stockStream(){
+ if(!key)return;if(fws){fws.onclose=null;fws.close()}
+ fws=new WebSocket('wss://ws.finnhub.io?token='+encodeURIComponent(key));
+ fws.onopen=()=>stocks().slice(0,50).forEach(s=>fws.send(JSON.stringify({type:'subscribe',symbol:s})));
+ fws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='trade')m.data.forEach(t=>tick(t.s,t.p))};
+ fws.onclose=()=>setTimeout(stockStream,5000);
+}
+
+function list(){$('#list').innerHTML=all().map(s=>`<button class="row" data-s="${esc(s)}"><span><b>${esc(s)}</b><br><span class="mut">${esc(name(s))}</span></span><span id="p-${esc(s)}">—</span></button>`).join('')}
+
+async function ticket(s){
+ sel=s;const t=$('#ticket');t.hidden=false;
+ const tv=CR[s]?'BINANCE:'+s+'EUR':s;
+ t.innerHTML=`<b>${esc(name(s))}</b> <span id="now"></span><div id="chart"></div>
+ <div class="mut" id="chartNote"></div><a style="color:var(--ac)" target="_blank" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}">Analizar el gráfico en TradingView</a>
+ <div class="flex"><input id="amt" type="number" inputmode="decimal" min="1" placeholder="Importe en €"><textarea id="why" rows="2" placeholder="¿Por qué haces esta operación? (obligatorio)"></textarea>
+ <button class="pri" data-o="buy">Comprar</button><button data-o="sell">Vender</button><button data-o="all">Vender todo</button><button data-o="close">Cerrar</button></div><div id="msg" role="status"></div>`;
+ scrollTo({top:0,behavior:'smooth'});
+ if(CR[s])try{const k=await(await fetch(`https://api.binance.com/api/v3/klines?symbol=${s}EUR&interval=1d&limit=60`)).json();
+  if(sel===s){draw(k.map(c=>+c[4]));$('#chartNote').textContent='Cierres diarios, últimos 60 días'}}catch{}
+}
+function draw(h){if(h.length<2||!$('#chart'))return;const a=Math.min(...h),b=Math.max(...h);
+ $('#chart').innerHTML=`<svg viewBox="0 0 100 40" preserveAspectRatio="none"><polyline fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>`${i/(h.length-1)*100},${38-(v-a)/(b-a||1)*36}`).join(' ')}"/></svg>`}
+
+function trade(o){
+ const s=sel,p=price(s),msg=$('#msg'),why=$('#why').value.trim(),h=S.pos[s]||{q:0,cost:0};
+ const say=t=>msg.textContent=t;
+ if(!p)return say('Aún no hay precio. Espera o revisa tu clave.');
+ if(CR[s]&&Date.now()-P[s].at>60000)return say('Precio desactualizado. Revisa tu conexión.');
+ if(!why)return say('Escribe el motivo de la operación.');
+ let v=o==='all'?h.q*p:+$('#amt').value;
+ if(!(v>0))return say(o==='all'?'No tienes este activo.':'Indica un importe mayor que 0.');
+ const fee=CR[s]?0:v*FEE;let gain=null;
+ if(o==='buy'){if(v+fee>S.cash+1e-9)return say('No tienes suficiente efectivo (la comisión también cuenta).');
+  S.cash-=v+fee;S.pos[s]={q:h.q+v/p,cost:h.cost+v+fee}}
+ else{if(v>h.q*p+0.01)return say('Tienes '+eur(h.q*p)+' en este activo.');
+  const q=Math.min(v/p,h.q),part=h.cost*q/h.q;v=q*p;gain=v-fee-part;S.cash+=v-fee;
+  if(h.q-q<1e-9)delete S.pos[s];else S.pos[s]={q:h.q-q,cost:h.cost-part}}
+ S.log.unshift({d:new Date().toLocaleString('es-ES'),s,o:o==='buy'?'Compra':'Venta',v,p,fee,gain,why});
+ save('parque',S);say((o==='buy'?'Compra':'Venta')+' hecha.'+(open(s)?'':' Mercado cerrado: se ha usado el último precio.'));render();
+}
+
+function diary(){$('#diario').innerHTML=S.log.length?S.log.map(l=>`<div class="box"><b>${esc(l.o)} de ${esc(l.s)}: ${eur(+l.v)}</b><div class="mut">${esc(l.d)}, precio ${eur(+l.p)}, comisión ${eur(+l.fee)}</div>${l.gain==null?'':`<div class="${l.gain>=0?'up':'dn'}">Resultado: ${eur(+l.gain)}</div>`}<div>${esc(l.why)}</div></div>`).join(''):'<p>Aún no hay operaciones. Elige un activo en Mercado y explica por qué lo compras.</p>'}
+
+function render(){
+ for(const s of all()){const e=document.getElementById('p-'+s),p=price(s);if(!e||!p)continue;const c=P[s].prev?(P[s].p/P[s].prev-1)*100:0;
+  e.innerHTML=`${eur(p)}<br><span class="${c>=0?'up':'dn'}">${pct(c)}${open(s)?'':' (cerrado)'}</span>`}
+ let tot=S.cash,missing=false;
+ const rows=Object.entries(S.pos).map(([s,h])=>{const p=price(s),v=p?h.q*p:h.cost;if(!p)missing=true;tot+=v;const g=v-h.cost;
+  return `<div class="row"><span><b>${esc(s)}</b><br><span class="mut">${(+h.q).toFixed(6)} uds.</span></span><span>${eur(v)}<br><span class="${g>=0?'up':'dn'}">${p?eur(g)+' ('+pct(g/h.cost*100)+')':'sin precio'}</span></span></div>`});
+ $('#pos').innerHTML=`<p>Efectivo: <b>${eur(S.cash)}</b></p>`+(rows.join('')||'<p>No tienes posiciones todavía.</p>');
+ $('#total').textContent=eur(tot);const d=tot-1000;
+ $('#pl').innerHTML=`<span class="${d>=0?'up':'dn'}">${eur(d)} (${pct(d/10)})</span> desde el inicio${missing?' (faltan precios)':''}`;
+ $('#status').textContent=(ws?.readyState===1?'Crypto en directo':'Crypto sin conexión')+'. '+(!key?'Falta la clave para acciones.':fws?.readyState===1?'Acciones conectadas.':'Acciones sin conexión.');
+ if(sel&&price(sel)&&$('#now')){$('#now').textContent=eur(price(sel));if(!CR[sel]){draw(P[sel].h);$('#chartNote').textContent='Movimientos desde que abriste la página'}}
+}
+
+const L=[
+['1. Órdenes','Una orden de mercado compra ya, al precio disponible. Una orden limitada solo se ejecuta a tu precio o mejor. Un stop-loss vende si el precio cae hasta un nivel. Este simulador usa órdenes de mercado.','Quieres comprar solo si baja a 90 €. ¿Qué orden usas?',['Limitada','De mercado'],0],
+['2. Riesgo','Decide antes de comprar cuánto puedes perder. Una regla habitual es arriesgar como mucho un 1 o 2 % de la cartera por operación. Si algo cae un 50 %, necesita subir un 100 % para recuperarse.','Pierdes un 20 %. ¿Cuánto debes ganar para recuperarlo?',['20 %','25 %'],1],
+['3. Diversificación','Repartir entre empresas, sectores y tipos de activo reduce el golpe de un fallo concreto. No elimina el riesgo de todo el mercado. Un ETF indexado reparte en muchas empresas a la vez.','¿Qué está más diversificado?',['Cinco tecnológicas','Un ETF del S&P 500'],1],
+['4. Análisis técnico','Estudia precio y volumen. Un soporte es una zona donde la caída suele frenarse; una resistencia, donde se frena la subida. La media móvil suaviza el ruido. Son indicios, no garantías.','Una zona que frena las subidas es…',['Soporte','Resistencia'],1],
+['5. Análisis fundamental','Estudia el negocio: ingresos, beneficio, deuda y caja. El PER divide el precio entre el beneficio por acción. Compáralo con empresas del mismo sector.','Precio 100 €, beneficio por acción 5 €. ¿PER?',['20','500'],0],
+['6. Psicología','Los errores típicos son comprar por miedo a quedarte fuera, no asumir pérdidas y operar demasiado. Revisa tu diario: ¿se cumplió el motivo que escribiste?','Un activo sube mucho y todos hablan de él. ¿Qué haces primero?',['Comprar ya','Revisar mi plan'],1]];
+$('#aprender').innerHTML=L.map((l,i)=>`<details class="box"><summary>${l[0]}</summary><p>${l[1]}</p><p><b>${l[2]}</b></p><div class="flex">${l[3].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}</div><div id="r${i}" role="status"></div></details>`).join('');
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.t){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==d.t);diary()}
+ else if(d.s)ticket(d.s);
+ else if(d.o){if(d.o==='close'){sel=null;$('#ticket').hidden=true}else trade(d.o)}
+ else if(d.q)$('#r'+d.q).textContent=+d.a===L[d.q][4]?'Correcto.':'No es esa. Relee el texto e inténtalo otra vez.'});
+$('#saveKey').onclick=()=>{key=$('#key').value.trim();save('parqueKey',key);$('#key').value='';quotes();stockStream()};
+$('#add').onclick=async()=>{const s=$('#newSym').value.trim().toUpperCase();
+ if(!s||all().includes(s))return;if(!/^[A-Z.]{1,6}$/.test(s)||!key||!await quote(s))return alert('No se ha podido añadir. Revisa el ticker y tu clave.');
+ S.extra.push(s);save('parque',S);$('#newSym').value='';list();stockStream()};
+$('#exp').onclick=()=>{$('#code').value=JSON.stringify(S);$('#code').select()};
+$('#imp').onclick=()=>{try{const n=JSON.parse($('#code').value);if(!Number.isFinite(n.cash)||!n.pos||!Array.isArray(n.log)||!Array.isArray(n.extra))throw 0;
+ n.extra=n.extra.filter(s=>/^[A-Z.]{1,6}$/.test(s));S=n;save('parque',S);list();quotes();stockStream();diary();render()}catch{alert('El código no es válido.')}};
+$('#reset').onclick=()=>{if(confirm('¿Borrar la cartera y volver a 1.000 €?')){S=fresh();save('parque',S);list();diary();render()}};
+
+list();crypto();quotes();stockStream();setInterval(render,1000);setInterval(quotes,60000);
+</script></body></html>
